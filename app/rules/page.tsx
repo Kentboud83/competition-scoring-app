@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: 'How Points Work · The Weekly Showdown' }
 
-const NOT_POINTS = new Set(['drivingCutoff', 'gpTarget'])
+const NOT_POINTS = new Set(['drivingCutoff', 'gpTarget', 'drivingPerfectBonus'])
 
 export default async function RulesPage() {
   await requireAnySession()
@@ -23,7 +23,7 @@ export default async function RulesPage() {
       </div>
       <ul className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card">
         {RULE_FIELDS.filter((f) => !NOT_POINTS.has(f.key)).map((f) => {
-          const v = rules[f.key]
+          const v = f.key === 'drivingPerfect' ? rules.drivingPerfect + rules.drivingPerfectBonus : rules[f.key]
           return (
             <li key={f.key} className="flex items-center gap-4 border-b border-border px-4 py-3 last:border-b-0">
               <div className="min-w-0 flex-1">
@@ -69,7 +69,7 @@ export default async function RulesPage() {
           })}
         </ul>
         <p className="mt-3 text-sm text-muted-foreground">
-          Bonus points are awarded by the manager — add them to a tech&apos;s Bonus Points when entering scores.
+          Starting with the week ending Dec 18, 2026, perfect 100 driving scores earn the extra bonus above and each Hit the Mark card entered in Enter Scores earns its bonus automatically. Other bonus points are awarded by the manager in Bonus Points. Earlier weeks keep their original scoring.
         </p>
       </div>
       <div className="rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground">

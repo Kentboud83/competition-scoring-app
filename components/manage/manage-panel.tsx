@@ -235,7 +235,7 @@ export function ManagePanel({
         </Button>
       </Section>
 
-      <Section title="Point values" description="Changes recalculate every score on the board instantly.">
+      <Section title="Point values" description="Most changes recalculate scores instantly. The extra perfect-driving bonus and Hit the Mark card value apply only from the week ending Dec 18, 2026 onward; earlier weeks do not change.">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {RULE_FIELDS.map((f) => (
             <label key={f.key} className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">

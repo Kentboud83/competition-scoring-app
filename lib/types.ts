@@ -18,6 +18,7 @@ export const STAT_KEYS = [
   'onQuote',
   'hoursOver',
   'safety',
+  'hitTheMarkCards',
   'bonus',
 ] as const
 
@@ -29,6 +30,10 @@ export type Rules = {
   drivingSafe: number
   drivingUnsafe: number
   drivingPerfect: number
+  /** Extra points added to a perfect driving score from the week ending Dec 18, 2026 onward. */
+  drivingPerfectBonus: number
+  /** Points per Hit the Mark card from the week ending Dec 18, 2026 onward. */
+  hitTheMarkCard: number
   report: number
   job: number
   fwa: number

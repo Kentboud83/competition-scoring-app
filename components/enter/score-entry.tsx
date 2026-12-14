@@ -7,7 +7,7 @@ import { useMemo, useState, useTransition } from 'react'
 import { saveWeekScores } from '@/app/actions'
 import { Button } from '@/components/ui/button'
 import { addDays, weekLabel } from '@/lib/dates'
-import { STAT_FIELDS, formatPts, hasEntry, scoreEntry } from '@/lib/scoring'
+import { NEW_BONUSES_EFFECTIVE_FRIDAY, STAT_FIELDS, formatPts, hasEntry, scoreEntry } from '@/lib/scoring'
 import type { Entry, Person, Rules, StatKey, TeamKey } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -54,8 +54,8 @@ export function ScoreEntry({
   const [pending, start] = useTransition()
 
   const totals = useMemo(
-    () => Object.fromEntries(people.map((p) => [p.id, scoreEntry(toEntry(draft[p.id]), rules, !!p.truck)])),
-    [draft, people, rules],
+    () => Object.fromEntries(people.map((p) => [p.id, scoreEntry(toEntry(draft[p.id]), rules, !!p.truck, friday)])),
+    [draft, friday, people, rules],
   )
 
   const update = (id: string, key: StatKey, value: string) => {
@@ -139,7 +139,10 @@ export function ScoreEntry({
               {isOpen && (
                 <div id={`entry-${p.id}`} className="grid grid-cols-2 gap-3 border-t border-border p-4 sm:grid-cols-3">
                   {STAT_FIELDS.filter(
-                    (f) => (f.key !== 'driving' || p.truck) && (f.key !== 'reports' || !p.truck),
+                    (f) =>
+                        (f.key !== 'driving' || p.truck) &&
+                        (f.key !== 'reports' || !p.truck) &&
+                        (f.key !== 'hitTheMarkCards' || friday >= NEW_BONUSES_EFFECTIVE_FRIDAY),
                   ).map((f) => (
                     <label key={f.key} className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
                       {f.label}

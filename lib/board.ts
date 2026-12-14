@@ -1,5 +1,5 @@
 import { addDays, fridayOf, monthLabel, monthOf, prevMonth, weekLabel } from './dates'
-import { drivingPoints, hasEntry, scoreEntry, STAT_FIELDS } from './scoring'
+import { drivingPoints, hasEntry, NEW_BONUSES_EFFECTIVE_FRIDAY, scoreEntry, STAT_FIELDS } from './scoring'
 import { teamsForMonth } from './teams'
 import type { Entry, Person, Role, Rules, Store, TeamKey, View } from './types'
 
@@ -76,7 +76,7 @@ function pointsFor(store: Store, person: Person, fridays: string[]) {
   for (const f of fridays) {
     const e = store.scores[f]?.[person.id]
     if (hasEntry(e)) entered = true
-    total += scoreEntry(e, store.rules, isDriver)
+    total += scoreEntry(e, store.rules, isDriver, f)
   }
   return { total, entered }
 }
@@ -94,7 +94,12 @@ const clean = (n: number) => {
 // safe (at/above the cutoff, below 100) vs unsafe at the driving cutoff,
 // instead of summing the raw driving scores.
 // Bonus is 1:1 in scoreEntry (there is no bonus rule value), so its rate is 1.
-export function computeBreakdown(entries: Entry[], rules: Rules, isDriver = true): BreakdownLine[] {
+export function computeBreakdown(
+  datedEntries: { friday: string; entry: Entry }[],
+  rules: Rules,
+  isDriver = true,
+): BreakdownLine[] {
+  const entries = datedEntries.map(({ entry }) => entry)
   const rates: Record<string, number> = {
     reports: rules.report,
     jobs: rules.job,
@@ -106,6 +111,7 @@ export function computeBreakdown(entries: Entry[], rules: Rules, isDriver = true
     onQuote: rules.onQuote,
     hoursOver: rules.lateHour,
     safety: rules.safety,
+    hitTheMarkCards: rules.hitTheMarkCard,
     bonus: 1,
   }
   const lines: BreakdownLine[] = []
@@ -118,9 +124,9 @@ export function computeBreakdown(entries: Entry[], rules: Rules, isDriver = true
       let unsafeWeeks = 0
       let perfectWeeks = 0
       let drivingPointsTotal = 0
-      for (const e of entries) {
+      for (const { friday, entry: e } of datedEntries) {
         if (e.driving == null) continue
-        drivingPointsTotal += drivingPoints(e.driving, rules)
+        drivingPointsTotal += drivingPoints(e.driving, rules, friday)
         if (e.driving === 100) {
           perfectWeeks += 1
         } else if (e.driving >= rules.drivingCutoff) {
@@ -148,7 +154,15 @@ export function computeBreakdown(entries: Entry[], rules: Rules, isDriver = true
     // replacement for driving, so drivers earn nothing from them.
     if (field.key === 'reports' && isDriver) continue
     const raw = entries.reduce((s, e) => s + (e[field.key] ?? 0), 0)
-    const points = clean(entries.reduce((s, e) => s + (e[field.key] ?? 0) * rates[field.key], 0))
+    const points = clean(
+      datedEntries.reduce((s, { friday, entry: e }) => {
+        // Hit the Mark cards only earn the new 5-point value from the
+        // week ending Dec 18, 2026 onward; earlier weeks are unchanged.
+        const rate =
+          field.key === 'hitTheMarkCards' && friday < NEW_BONUSES_EFFECTIVE_FRIDAY ? 0 : rates[field.key]
+        return s + (e[field.key] ?? 0) * rate
+      }, 0),
+    )
     if (raw === 0 && points === 0) continue
     lines.push({ key: field.key, label: field.label, raw: clean(raw), points, rate: rates[field.key] })
   }
@@ -178,8 +192,8 @@ export function computeBoard(store: Store, date: string, view: View): Board {
     }
     const periodFridays = view === 'week' ? [friday] : monthWeeks
     const periodEntries = periodFridays
-      .map((f) => store.scores[f]?.[p.id])
-      .filter((e): e is Entry => !!e && hasEntry(e))
+      .map((friday) => ({ friday, entry: store.scores[friday]?.[p.id] }))
+      .filter((x): x is { friday: string; entry: Entry } => !!x.entry && hasEntry(x.entry))
     const breakdown = computeBreakdown(periodEntries, store.rules, !!p.truck)
     // Raw driving scores for the Driving tab: this week's score, every
     // scored week this month, and the driving points in the current view
@@ -191,7 +205,7 @@ export function computeBoard(store: Store, date: string, view: View): Board {
       week: store.scores[friday]?.[p.id]?.driving ?? null,
       weeks: drivingWeeks,
       points: p.truck
-        ? clean(periodFridays.reduce((s, f) => s + drivingPoints(store.scores[f]?.[p.id]?.driving, store.rules), 0))
+        ? clean(periodFridays.reduce((s, f) => s + drivingPoints(store.scores[f]?.[p.id]?.driving, store.rules, f), 0))
         : 0,
     }
     return {

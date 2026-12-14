@@ -5,7 +5,7 @@ export const DEFAULT_RULES: Rules = {
   drivingSafe: 1,
   drivingUnsafe: -2,
   drivingPerfect: 2,
-  drivingPerfectBonus: 10,
+  drivingPerfectBonus: 8,
   hitTheMarkCard: 5,
   report: 1,
   job: 1,
